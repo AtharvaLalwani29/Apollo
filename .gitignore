@@ -1,0 +1,24 @@
+# Python environments and caches
+kokoro-env/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Models and audio
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.onnx
+*.wav
+*.mp3
+
+# Secrets and personal data
+.env
+credentials.json
+token.json
+*.pickle
+
+# macOS
+.DS_Store
