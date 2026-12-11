@@ -1,0 +1,12 @@
+faster-whisper>=1.0
+sounddevice>=0.4.6
+numpy>=1.24
+requests>=2.31
+yfinance>=0.2.40
+rumps>=0.4.0
+# voice lock (speaker recognition)
+torch>=2.2,<2.9
+torchaudio>=2.2,<2.9
+speechbrain>=1.0.2,<1.1
+# speechbrain 1.0.x needs the older Hugging Face downloader
+huggingface_hub>=0.21,<0.26

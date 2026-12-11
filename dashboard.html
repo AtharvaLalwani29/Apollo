@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APOLLO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void: #0B0912;
+  --holo: #FFD862;              /* Apollo gold */
+  --holo-dim: rgba(255, 216, 98, .55);
+  --holo-faint: rgba(255, 216, 98, .16);
+  --holo-glass: rgba(30, 24, 52, .55);
+  --ink: #FFF7DE;
+  --ink-2: #C9CED6;
+  --ink-3: #7E8494;
+  --amber: #FF8C32;             /* now, attention */
+  --red: #E5484D;               /* warning */
+  --green: #7CC8FF;
+  --sky: #7CC8FF;               /* listening */
+  --royal: #9B7BFF;             /* thinking */
+  --silver: #C9CED6;             /* safe */
+  --hud: "Rajdhani", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", -apple-system, "Helvetica Neue", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  color: var(--ink); font: 14px/1.5 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  background:
+    radial-gradient(900px 700px at 50% 48%, rgba(255, 190, 60, .10), transparent 70%),
+    linear-gradient(rgba(255, 216, 98, .035) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(255, 216, 98, .035) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--void);
+}
+body::after {               /* faint scanlines */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 30;
+  background: repeating-linear-gradient(to bottom, rgba(255,216,98,.03) 0 1px, transparent 1px 3px);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 1px solid var(--holo); outline-offset: 2px; }
+
+.app { position: relative; z-index: 1; display: grid; grid-template-columns: 320px 1fr 340px; gap: 18px; min-height: 100vh; padding: 20px; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* ── HUD panels with corner brackets ── */
+.panel { position: relative; background: var(--holo-glass); border: 1px solid var(--holo-faint); padding: 14px 16px 15px;
+         clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+         backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.panel::before, .panel::after { content: ""; position: absolute; width: 16px; height: 16px; border: 2px solid var(--holo); pointer-events: none; }
+.panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+.panel h2 { font: 600 13px/1 var(--hud); text-transform: uppercase; letter-spacing: .22em; color: var(--holo); margin: 0 0 12px;
+            display: flex; align-items: center; gap: 10px; }
+.panel h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--holo-dim), transparent); }
+.panel h2 .aside { order: 3; font: 500 12px var(--body); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.panel h2 .btn { order: 4; }
+.empty { color: var(--ink-3); margin: 2px 0; }
+.muted { color: var(--ink-2); font-size: 12.5px; }
+ul.list { list-style: none; margin: 0; padding: 0; }
+ul.list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--holo-faint); }
+ul.list li:first-child { border-top: 0; padding-top: 0; }
+.grow { flex: 1; min-width: 0; }
+.red { color: var(--red); }
+.amber { color: var(--amber); }
+.btn { font: 600 12px/1.2 var(--hud); text-transform: uppercase; letter-spacing: .12em; background: rgba(255,216,98,.08);
+       border: 1px solid var(--holo-dim); color: var(--holo); padding: 5px 10px; cursor: pointer; }
+.btn:hover { background: rgba(255,216,98,.2); color: #fff; }
+.btn.solid { background: var(--holo); color: var(--void); }
+.btn.solid:hover { background: #FFE599; }
+.btn:disabled { opacity: .4; cursor: default; }
+.x { background: none; border: 0; color: var(--ink-3); cursor: pointer; font-size: 15px; padding: 0 3px; line-height: 1; }
+.x:hover { color: var(--red); }
+input[type=checkbox] { width: 15px; height: 15px; margin: 3px 0 0; accent-color: var(--holo); }
+.field { background: rgba(14, 11, 26, .7); border: 1px solid var(--holo-faint); padding: 7px 10px; min-width: 0; color-scheme: dark; }
+.field:focus { border-color: var(--holo-dim); outline: none; box-shadow: 0 0 0 1px var(--holo-faint), 0 0 14px rgba(255,216,98,.15); }
+
+/* ── header ── */
+.ident { font: 600 12px var(--hud); letter-spacing: .3em; color: var(--holo); display: flex; justify-content: space-between; }
+.hello { font: 600 26px/1.1 var(--hud); margin: 8px 0 0; letter-spacing: .02em; }
+.clock { font: 600 58px/1 var(--hud); font-variant-numeric: tabular-nums; margin-top: 6px; color: #fff;
+         text-shadow: 0 0 18px rgba(255,216,98,.45); }
+.clock small { font-size: 22px; color: var(--holo); margin-left: 6px; }
+.date { color: var(--ink-2); font: 500 15px var(--hud); letter-spacing: .08em; }
+.status { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--ink-2); font-size: 13px; }
+.dot { width: 8px; height: 8px; background: var(--ink-3); box-shadow: 0 0 8px currentColor; transform: rotate(45deg); }
+.dot.idle { background: var(--holo); color: var(--holo); }
+.dot.listening { background: var(--sky); color: var(--sky); animation: blink .8s infinite; }
+.dot.speaking { background: #fff; color: var(--holo); animation: blink .8s infinite; }
+.dot.thinking { background: var(--royal); color: var(--royal); animation: blink .5s infinite; }
+.dot.paused, .dot.offline { background: var(--red); color: var(--red); }
+@keyframes blink { 50% { opacity: .3; } }
+
+.stat { display: grid; grid-template-columns: 74px 1fr 46px; align-items: center; gap: 10px; padding: 4px 0; font: 600 13px var(--hud); letter-spacing: .12em; }
+.stat .k { color: var(--ink-3); }
+.stat .v { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: rgba(255,216,98,.1); position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(255,216,98,.4), var(--holo)); box-shadow: 0 0 8px var(--holo); }
+.bar.warn i { background: linear-gradient(90deg, rgba(255,140,50,.4), var(--amber)); box-shadow: 0 0 8px var(--amber); }
+.bar.bad i { background: linear-gradient(90deg, rgba(229,72,77,.4), var(--red)); box-shadow: 0 0 8px var(--red); }
+
+.next .big { font: 600 24px/1.15 var(--hud); color: #fff; }
+.next .where { color: var(--amber); margin-top: 4px; font: 500 15px var(--hud); letter-spacing: .06em; }
+
+/* ── the HUD scope ── */
+.scope { position: sticky; top: 20px; align-self: start; height: calc(100vh - 40px); min-height: 560px; display: flex; align-items: center; justify-content: center; }
+.scope svg { width: 100%; height: 100%; max-height: calc(100vh - 70px); overflow: visible; }
+.ring { fill: none; stroke: var(--holo-faint); stroke-width: 1; }
+.ring.strong { stroke: var(--holo-dim); }
+.tk { stroke: var(--holo-dim); stroke-width: 1; }
+.tk.major { stroke: var(--holo); stroke-width: 2; }
+.lbl { fill: var(--ink-3); font: 600 14px var(--hud); letter-spacing: .1em; }
+.rot { transform-origin: 0 0; animation: spin 120s linear infinite; }
+.sweep { transform-origin: 0 0; animation: spin 8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.cls-arc { fill: none; stroke-width: 14; stroke-linecap: butt; filter: drop-shadow(0 0 6px currentColor); }
+.cls-arc.past { opacity: .28; filter: none; }
+.cls-arc.now { stroke: var(--amber) !important; color: var(--amber); animation: blink 1.6s infinite; }
+.item text { fill: var(--ink); font: 600 17px var(--hud); letter-spacing: .04em; paint-order: stroke; stroke: var(--void); stroke-width: 4px; }
+.item.past text { fill: var(--ink-3); }
+.item.now text { fill: var(--amber); }
+.mark { fill: var(--void); stroke: var(--holo); stroke-width: 2; }
+.mark.soon { stroke: var(--amber); }
+.mark.over { stroke: var(--red); fill: rgba(229,72,77,.25); }
+.done .mark { opacity: .3; }
+.done text { opacity: .4; }
+.lock { fill: none; stroke: var(--holo); stroke-width: 1.5; }
+.lock.close { stroke: var(--red); }
+.lockline { stroke: var(--holo-faint); stroke-dasharray: 3 6; }
+.lockline.close { stroke: rgba(229,72,77,.5); }
+.needle { stroke: var(--amber); stroke-width: 2; filter: drop-shadow(0 0 4px var(--amber)); }
+.now-dot { fill: var(--amber); filter: drop-shadow(0 0 8px var(--amber)); }
+
+/* the arc reactor = APOLLO */
+.reactor { --c: var(--holo); }
+.reactor.thinking { --c: var(--amber); }
+.reactor.paused, .reactor.offline { --c: var(--red); }
+.reactor .halo { fill: url(#halo); opacity: .9; animation: pulse 4s ease-in-out infinite; transform-origin: 0 0; }
+.reactor.listening .halo, .reactor.speaking .halo { animation-duration: .9s; }
+.reactor .coil { fill: var(--c); opacity: .85; }
+.reactor .coils { transform-origin: 0 0; animation: spin 24s linear infinite; }
+.reactor.thinking .coils { animation-duration: 2s; }
+.reactor .r1 { fill: none; stroke: var(--c); stroke-width: 2; opacity: .9; }
+.reactor .r2 { fill: none; stroke: var(--c); stroke-width: 1; stroke-dasharray: 14 6; opacity: .6; transform-origin: 0 0; animation: spin 40s linear infinite reverse; }
+.reactor .core { fill: #FFFBEA; filter: drop-shadow(0 0 14px var(--c)) drop-shadow(0 0 30px var(--c)); }
+.reactor .tri { fill: none; stroke: var(--c); stroke-width: 2.5; }
+.reactor.paused .core, .reactor.offline .core { fill: #FFD7D9; }
+@keyframes pulse { 50% { transform: scale(1.12); opacity: .6; } }
+.name { fill: var(--holo); font: 700 18px var(--hud); letter-spacing: .5em; }
+
+
+/* the voice core */
+.vline { fill: var(--holo); filter: drop-shadow(0 0 3px rgba(255,216,98,.6)); }
+.vline.hot { fill: var(--amber); filter: drop-shadow(0 0 5px var(--amber)); }
+.vline.off { fill: var(--ink-3); filter: none; }
+.core-dot { fill: var(--holo); filter: drop-shadow(0 0 6px var(--holo)); }
+.core-thinking .core-dot { fill: var(--royal); filter: drop-shadow(0 0 6px var(--royal)); }
+.core-listening .vline { fill: var(--sky); filter: drop-shadow(0 0 3px rgba(124,200,255,.7)); }
+.core-listening .core-dot { fill: var(--sky); filter: drop-shadow(0 0 6px var(--sky)); }
+.core-listening .core-state { fill: var(--sky); }
+.core-thinking .vline.hot { fill: var(--royal); filter: drop-shadow(0 0 6px var(--royal)); }
+.core-paused .core-dot, .core-offline .core-dot { fill: var(--ink-3); filter: none; }
+.core-state { fill: var(--holo); font: 700 17px var(--hud); letter-spacing: .45em; }
+.core-thinking .core-state { fill: var(--royal); }
+.core-paused .core-state, .core-offline .core-state { fill: var(--red); }
+.tip { position: fixed; pointer-events: none; background: rgba(14,11,26,.95); border: 1px solid var(--holo-dim); padding: 6px 10px;
+       font: 500 13px var(--body); opacity: 0; transition: opacity .1s; z-index: 40; max-width: 260px; box-shadow: 0 0 16px rgba(255,216,98,.2); }
+.legend { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;
+          font: 600 12px var(--hud); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.legend span::before { content: ""; display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); margin-right: 7px; background: var(--c); vertical-align: 1px; }
+
+/* ── right column ── */
+.ask { display: flex; gap: 8px; }
+.ask input { flex: 1; }
+.reply { margin-top: 10px; padding: 9px 12px; border-left: 2px solid var(--holo); background: rgba(255,216,98,.06); display: none; white-space: pre-wrap; }
+.gauges { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 10px; }
+.gauge { text-align: center; }
+.gauge svg { width: 84px; height: 84px; display: block; margin: 0 auto; overflow: visible; }
+.gauge .nm { font: 600 15px var(--hud); letter-spacing: .06em; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gauge .note { font-size: 11.5px; color: var(--ink-3); min-height: 2.6em; }
+.gauge .note.red { color: var(--red); }
+.gauge .pm { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+.gauge .pm .btn { padding: 3px 7px; font-size: 11px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; gap: 10px; border-top: 1px dashed var(--holo-faint); }
+.toggle:first-of-type { border-top: 0; padding-top: 0; }
+.switch { position: relative; width: 40px; height: 18px; flex: none; }
+.switch input { opacity: 0; position: absolute; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; border: 1px solid var(--holo-dim); background: rgba(255,216,98,.05); }
+.switch span::after { content: ""; position: absolute; width: 14px; height: 12px; left: 2px; top: 2px; background: var(--silver); opacity: .5; transition: transform .15s, background .15s; }
+.switch input:checked + span::after { transform: translateX(20px); opacity: 1; background: var(--holo); box-shadow: 0 0 8px var(--holo); }
+.switch input:focus-visible + span { outline: 1px solid var(--holo); outline-offset: 2px; }
+.mail summary { cursor: pointer; list-style: none; }
+.mail summary::-webkit-details-marker { display: none; }
+.mail .who { font: 600 15px var(--hud); letter-spacing: .04em; }
+.tag { font: 700 11px var(--hud); letter-spacing: .12em; color: var(--red); margin-left: 6px; text-transform: uppercase; }
+.log li { display: block; font-size: 13px; }
+.log .said { color: var(--ink-3); font-size: 12px; }
+
+/* ── editor ── */
+dialog { background: #17121F; color: var(--ink); border: 1px solid var(--holo-dim); padding: 0; width: min(880px, calc(100vw - 32px)); max-height: calc(100vh - 40px); box-shadow: 0 0 40px rgba(255,216,98,.15); }
+dialog::backdrop { background: rgba(4, 3, 10, .75); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--holo-faint); position: sticky; top: 0; background: #17121F; z-index: 1; }
+.dlg-head h2 { font: 600 16px var(--hud); letter-spacing: .25em; text-transform: uppercase; color: var(--holo); margin: 0; }
+.dlg-body { padding: 16px 18px 20px; display: grid; gap: 22px; }
+.dlg-body h3 { font: 600 13px var(--hud); letter-spacing: .2em; text-transform: uppercase; margin: 0 0 8px; color: var(--ink-2); display: flex; justify-content: space-between; }
+form.add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+form.add input { flex: 1 1 110px; }
+.drop { display: block; border: 1px dashed var(--holo-dim); padding: 22px 16px; text-align: center; cursor: pointer;
+        color: var(--ink-2); background: rgba(255,216,98,.04); transition: background .15s; }
+.drop:hover, .drop.over { background: rgba(255,216,98,.12); color: var(--ink); }
+.quick { width: 100%; resize: vertical; font: 14px/1.5 var(--body); }
+.preview { margin-top: 8px; font-size: 13px; }
+.preview div { padding: 2px 0; }
+.preview .ok { color: var(--green); }
+.preview .bad { color: var(--red); }
+.week { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.week h4 { font: 600 12px var(--hud); margin: 0 0 4px; color: var(--holo); letter-spacing: .2em; }
+.slot { font-size: 12.5px; padding: 5px 0; border-top: 1px dashed var(--holo-faint); display: flex; gap: 4px; }
+.rows .row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--holo-faint); font-size: 13px; }
+
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: rgba(14,11,26,.95); border: 1px solid var(--holo);
+         color: var(--holo); font: 600 14px var(--hud); letter-spacing: .1em; padding: 9px 16px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; }
+
+/* boot sequence: the scope draws itself in once */
+.boot .ring, .boot .cls-arc { stroke-dasharray: 3000; stroke-dashoffset: 3000; animation: draw 1.6s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+@media (max-width: 1240px) {
+  .app { grid-template-columns: 1fr 1fr; }
+  .scope { grid-column: 1 / -1; order: -1; position: relative; top: 0; height: auto; min-height: 0; }
+  .scope svg { height: auto; max-height: 82vh; }
+}
+@media (max-width: 720px) {
+  .app { grid-template-columns: 1fr; padding: 14px; }
+  .clock { font-size: 46px; }
+  .week { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .boot .ring, .boot .cls-arc { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="col">
+    <div class="panel">
+      <div class="ident"><span>APOLLO</span><span id="uptime"></span></div>
+      <h1 class="hello" id="greeting">Online</h1>
+      <div class="clock" id="time"></div>
+      <div class="date" id="date"></div>
+      <div class="status"><span class="dot" id="dot"></span><span id="status">Connecting…</span></div>
+    </div>
+    <div class="panel">
+      <h2>System</h2>
+      <div id="sys"></div>
+    </div>
+    <div class="panel next">
+      <h2>Next up</h2>
+      <div class="big" id="next-big"></div>
+      <div class="where" id="next-where"></div>
+    </div>
+    <div class="panel">
+      <h2>Due this week <span class="aside" id="due-count"></span></h2>
+      <ul class="list" id="tasks"></ul>
+    </div>
+    <div class="panel">
+      <h2>Exams</h2>
+      <ul class="list" id="exams"></ul>
+    </div>
+    <button class="btn" id="edit-open" type="button">Edit timetable, deadlines and courses</button>
+  </div>
+
+  <div class="scope">
+    <svg id="hud" viewBox="-500 -500 1000 1000" role="img" aria-label="Your day and week around APOLLO's voice core"><g id="scopeLayer"></g><g id="coreLayer"></g></svg>
+    <div class="legend"><span style="--c:var(--holo)">APOLLO</span><span style="--c:var(--amber)">Now</span><span style="--c:#FFE599">Classes today</span><span style="--c:var(--ink)">Deadlines</span><span style="--c:var(--red)">Exams locked on</span></div>
+  </div>
+
+  <div class="col">
+    <div class="panel">
+      <h2>Command</h2>
+      <form class="ask" id="ask-form">
+        <input class="field" id="ask-input" placeholder="Play lofi on YouTube" aria-label="Ask APOLLO" autocomplete="off">
+        <button class="btn solid">Send</button>
+      </form>
+      <div class="reply" id="reply"></div>
+    </div>
+    <div class="panel mail">
+      <h2>Incoming email <button class="btn" id="mail-check" type="button">Scan</button></h2>
+      <div class="muted" id="mail-meta"></div>
+      <ul class="list" id="mail"></ul>
+    </div>
+    <div class="panel">
+      <h2>Attendance <span class="aside" id="att-min"></span><button class="btn" id="vtop-sync" type="button">Sync VTOP</button></h2>
+      <div class="gauges" id="att"></div>
+    </div>
+    <div class="panel">
+      <h2>Controls</h2>
+      <div class="toggle"><span>Listening</span><label class="switch"><input type="checkbox" id="t-listen"><span></span></label></div>
+      <div class="toggle"><span>Speak replies</span><label class="switch"><input type="checkbox" id="t-voice"><span></span></label></div>
+      <div class="toggle"><span>Voice lock</span><label class="switch"><input type="checkbox" id="t-lock"><span></span></label></div>
+      <div class="toggle"><span>Phone alerts <button class="btn" id="phone-test" type="button" style="padding:2px 7px;margin-left:4px">Test</button></span><label class="switch"><input type="checkbox" id="t-phone"><span></span></label></div>
+      <div class="toggle"><span>Voice</span><select class="field" id="voice-select" aria-label="Voice"></select></div>
+      <div class="muted" id="phone-topic"></div>
+    </div>
+    <div class="panel">
+      <h2>While you were away</h2>
+      <div id="away" class="empty"></div>
+    </div>
+    <div class="panel">
+      <h2>Watching <button class="btn" id="sites-check" type="button">Scan</button></h2>
+      <ul class="list" id="sites"></ul>
+    </div>
+    <div class="panel">
+      <h2>Today's log</h2>
+      <ul class="list log" id="convo"></ul>
+    </div>
+  </div>
+</div>
+
+<dialog id="editor">
+  <div class="dlg-head"><h2>Edit your data</h2><button class="x" id="edit-close" aria-label="Close" style="font-size:22px">×</button></div>
+  <div class="dlg-body">
+    <section>
+      <h3>Add classes quickly</h3>
+      <textarea class="field quick" id="quick" rows="5" aria-label="Classes, one per line"
+        placeholder="One class per line, in any order. For example:&#10;Calculus Mon Wed Fri 9-9:50 SJT 312&#10;DSA Lab Tuesday and Thursday 2 to 3:40 in SJT 502&#10;Physics Mon-Fri 11am to 11:50am TT 403"></textarea>
+      <div id="quick-preview" class="preview"></div>
+      <div style="display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn solid" id="quick-add" type="button" disabled>Add classes</button>
+        <span class="muted">Or tell APOLLO: “add class DSA Lab Monday 2 to 3:40 in SJT 502”</span>
+      </div>
+    </section>
+    <section>
+      <h3>Timetable from a screenshot</h3>
+      <label class="drop" id="tt-drop">
+        <input type="file" id="tt-file" accept="image/*" hidden>
+        <span id="tt-drop-text">Drop a screenshot of your VTOP Time Table here, or click to choose one</span>
+      </label>
+      <div id="tt-img-preview" class="preview"></div>
+      <div id="tt-img-actions" style="display:none;gap:12px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn solid" id="tt-img-save" type="button">Save classes</button>
+        <label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tt-replace"> Replace my current timetable</label>
+      </div>
+    </section>
+    <section>
+      <h3>Import from VTOP</h3>
+      <p class="muted" style="margin:0 0 8px">Log in to VTOP, open the home page, press ⌘A then ⌘C, and paste it here. Your attendance and digital assignments come across; nothing else is kept.</p>
+      <textarea class="field quick" id="vtop-text" rows="4" aria-label="Text copied from VTOP" placeholder="Paste the VTOP home page here"></textarea>
+      <div style="display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn solid" id="vtop-import" type="button">Import</button>
+        <span class="muted" id="vtop-result"></span>
+      </div>
+    </section>
+    <section>
+      <h3>Timetable <button class="x" id="tt-clear" type="button" style="font-size:12px">Clear all</button></h3>
+      <div class="week" id="week"></div>
+      <form class="add" id="tt-form">
+        <select class="field" name="day" aria-label="Day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option></select>
+        <input class="field" name="start" type="time" required aria-label="Starts">
+        <input class="field" name="end" type="time" required aria-label="Ends">
+        <input class="field" name="course" placeholder="Course, e.g. DSA Lab" required aria-label="Course">
+        <input class="field" name="venue" placeholder="Room, e.g. SJT 502" aria-label="Room">
+        <button class="btn solid">Add class</button>
+      </form>
+    </section>
+    <section>
+      <h3>Deadlines</h3>
+      <div class="rows" id="task-rows"></div>
+      <form class="add" id="task-form">
+        <input class="field" name="title" placeholder="Assignment, e.g. DA 3" required aria-label="Assignment">
+        <input class="field" name="course" placeholder="Course" aria-label="Course">
+        <input class="field" name="due" type="datetime-local" required aria-label="Due">
+        <button class="btn solid">Add deadline</button>
+      </form>
+    </section>
+    <section>
+      <h3>Exams</h3>
+      <div class="rows" id="exam-rows"></div>
+      <form class="add" id="exam-form">
+        <input class="field" name="name" placeholder="Exam, e.g. CAT 2 Maths" required aria-label="Exam">
+        <input class="field" name="date" type="date" required aria-label="Date">
+        <button class="btn solid">Add exam</button>
+      </form>
+    </section>
+    <section>
+      <h3>Courses for attendance</h3>
+      <div class="rows" id="att-rows"></div>
+      <form class="add" id="att-form">
+        <input class="field" name="course" placeholder="Course, e.g. DSA" required aria-label="Course">
+        <input class="field" name="attended" type="number" min="0" placeholder="Attended" aria-label="Attended">
+        <input class="field" name="total" type="number" min="0" placeholder="Total held" aria-label="Total held">
+        <button class="btn solid">Add course</button>
+      </form>
+    </section>
+  </div>
+</dialog>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const TOKEN = "__APOLLO_TOKEN__";
+let S = null, booted = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mins = hm => { const [h, m] = String(hm).split(":").map(Number); return h * 60 + m; };
+const fmt12 = hm => { let [h, m] = String(hm).split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")} ${ap}`; };
+const nowMins = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60; };
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2600); }
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Apollo-Token": TOKEN}, body: JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Request failed");
+  return d;
+}
+async function college(section, action, item, id) { try { await post("/api/college", {section, action, item, id}); await load(); } catch (e) { toast(e.message); } }
+function rel(h) {
+  if (h == null) return "";
+  if (h < 0) { const d = Math.round(-h / 24); return d >= 1 ? `${d} day${d > 1 ? "s" : ""} overdue` : "overdue"; }
+  if (h < 1) return "due within the hour";
+  if (h < 24) return `due in ${Math.round(h)} h`;
+  const d = Math.round(h / 24); return `due in ${d} day${d > 1 ? "s" : ""}`;
+}
+function ago(ts) {
+  if (!ts) return "not scanned yet";
+  const m = Math.round((Date.now() / 1000 - ts) / 60);
+  return m < 1 ? "scanned just now" : m < 60 ? `scanned ${m} min ago` : `scanned ${Math.round(m / 60)} h ago`;
+}
+
+/* ── the scope ── */
+const R_DAY = 208, R_WEEK = 292, R_LOCK_MIN = 345, R_LOCK_MAX = 458, R_OUT = 480;
+const polar = (r, deg) => { const a = deg * Math.PI / 180; return [r * Math.sin(a), -r * Math.cos(a)]; };
+const dayAngle = m => ((m / 1440) * 360 + 180) % 360;            // noon at the top, midnight at the bottom
+const f = n => n.toFixed(1);
+function arc(r, a0, a1) {
+  const [x1, y1] = polar(r, a0), [x2, y2] = polar(r, a1);
+  const span = (a1 - a0 + 360) % 360;
+  return `M${f(x1)} ${f(y1)} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${f(x2)} ${f(y2)}`;
+}
+const TINTS = ["#FFE599", "#FFD862", "#FFC94D", "#FFB347", "#FFF0B3", "#F5C451"];
+const tint = name => { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TINTS[h % TINTS.length]; };
+
+function shortName(n) {
+  // "Technical English Communication Lab" → "Tech. English Comm. Lab" style: keep it under ~22 characters
+  if (n.length <= 22) return n;
+  const words = n.split(" "), lab = /^(lab|project)$/i.test(words[words.length - 1]) ? " " + words.pop() : "";
+  let out = words.map(w => w.length > 5 ? w.slice(0, 4) + "." : w).join(" ");
+  if (out.length + lab.length > 22) out = words.map(w => w[0].toUpperCase()).join("");
+  return out + lab;
+}
+function drawScope() {
+  const c = S.college, a = S.apollo, nm = nowMins();
+  const state = a.paused ? "paused" : a.state;
+  let s = `<defs>
+    <radialGradient id="halo"><stop offset="0" stop-color="${state === "thinking" ? "#FF8C32" : state === "paused" ? "#E5484D" : "#FFD862"}" stop-opacity=".55"/><stop offset="1" stop-color="#FFD862" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD862" stop-opacity="0"/><stop offset="1" stop-color="#FFD862" stop-opacity=".22"/></linearGradient>
+  </defs>`;
+
+  // outer bezel: 72 ticks, rotating slowly
+  s += `<g class="rot"><circle class="ring strong" r="${R_OUT}"/>`;
+  for (let d = 0; d < 360; d += 5) {
+    const [x1, y1] = polar(R_OUT, d), [x2, y2] = polar(R_OUT - (d % 30 ? 7 : 16), d);
+    s += `<line class="tk ${d % 30 ? "" : "major"}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  }
+  s += `</g><circle class="ring" r="${R_LOCK_MIN - 14}" style="stroke-dasharray:2 10"/>`;
+
+  // radar sweep
+  const [sx, sy] = polar(R_OUT - 20, 40);
+  s += `<g class="sweep"><path d="M0 0 L0 ${-R_OUT + 20} A${R_OUT - 20} ${R_OUT - 20} 0 0 1 ${f(sx)} ${f(sy)} Z" fill="url(#sweepGrad)" transform="rotate(-40)"/></g>`;
+
+  // week ring: 7 day segments with gaps, labelled
+  const dn = ["SUN","MON","TUE","WED","THU","FRI","SAT"], today = new Date().getDay();
+  for (let d = 0; d < 7; d++) {
+    const a0 = d / 7 * 360 + 1.5, a1 = (d + 1) / 7 * 360 - 1.5;
+    s += `<path class="ring strong" d="${arc(R_WEEK, a0, a1)}" style="stroke-width:${d === 0 ? 3 : 1.5};${d === 0 ? "stroke:var(--amber)" : ""}"/>`;
+    const [lx, ly] = polar(R_WEEK - 24, (d + .5) / 7 * 360);
+    s += `<text class="lbl" x="${f(lx)}" y="${f(ly + 5)}" text-anchor="middle">${d === 0 ? "TODAY" : dn[(today + d) % 7]}</text>`;
+  }
+
+  // day ring: 24 hour ticks
+  s += `<circle class="ring strong" r="${R_DAY}"/><circle class="ring" r="${R_DAY - 20}"/>`;
+  for (let h = 0; h < 24; h++) {
+    if (h === 0) continue;                       // leave room for the state word under the core
+    const ang = dayAngle(h * 60), major = h % 6 === 0;
+    const [x1, y1] = polar(R_DAY - 20, ang), [x2, y2] = polar(R_DAY - 20 + (major ? 14 : 6), ang);
+    s += `<line class="tk ${major ? "major" : ""}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  }
+
+  // classes = glowing arcs spanning their real time on the day ring
+  for (const k of c.classes) {
+    const a0 = mins(k.start), a1 = mins(k.end || k.start) || a0 + 50;
+    const cls = a1 <= nm ? "past" : a0 <= nm ? "now" : "";
+    const col = tint(k.course);
+    s += `<g class="item ${cls}" data-tip="${esc(k.course)} ${fmt12(k.start)} to ${fmt12(k.end)}${k.venue ? ", " + esc(k.venue) : ""}">
+      <path class="cls-arc ${cls}" d="${arc(R_DAY, dayAngle(a0), dayAngle(a1))}" stroke="${col}" style="color:${col}"/>`;
+    const [lx, ly] = polar(R_DAY + 26, dayAngle((a0 + a1) / 2));
+    s += `<text x="${f(lx)}" y="${f(ly + 5)}" text-anchor="${Math.abs(lx) < 30 ? "middle" : lx < 0 ? "end" : "start"}">${esc(shortName(k.course))}</text></g>`;
+  }
+
+  // deadlines = markers on the week ring (top = now, once round = 7 days)
+  c.assignments.forEach(t => {
+    if (t.hours_left == null) return;
+    const h = Math.max(-6, Math.min(t.hours_left, 167));
+    const ang = Math.max(0, h) / 168 * 360 + (h < 0 ? -5 : 0);
+    const [x, y] = polar(R_WEEK, ang);
+    const cls = t.overdue ? "over" : (!t.done && t.hours_left < 24 ? "soon" : "");
+    const sz = t.overdue ? 9 : 7;
+    s += `<g class="item ${t.done ? "done" : ""}" data-tip="${esc(t.title)}${t.course ? " (" + esc(t.course) + ")" : ""}: ${t.done ? "done" : rel(t.hours_left)}">
+      <rect class="mark ${cls}" x="${f(x - sz)}" y="${f(y - sz)}" width="${sz * 2}" height="${sz * 2}" transform="rotate(45 ${f(x)} ${f(y)})"/>
+      <text x="${f(x + (x < 0 ? -16 : 16))}" y="${f(y + 5)}" text-anchor="${x < 0 ? "end" : "start"}">${esc(t.title)}</text></g>`;
+  });
+
+  // exams = target locks that close in as the date approaches (60 days → outer edge)
+  c.exams.forEach((e, i) => {
+    const r = R_LOCK_MIN + Math.min(e.days, 60) / 60 * (R_LOCK_MAX - R_LOCK_MIN), ang = 210 + i * 52;
+    const [x, y] = polar(r, ang), close = e.days <= 3, b = 13;
+    const [ix, iy] = polar(R_WEEK + 12, ang);
+    s += `<g class="item" data-tip="${esc(e.name)}: ${e.days === 0 ? "today" : e.days + (e.days === 1 ? " day" : " days") + " left"}">
+      <line class="lockline ${close ? "close" : ""}" x1="${f(ix)}" y1="${f(iy)}" x2="${f(x)}" y2="${f(y)}"/>
+      <path class="lock ${close ? "close" : ""}" d="M${f(x - b)} ${f(y - b + 5)} V${f(y - b)} H${f(x - b + 5)} M${f(x + b - 5)} ${f(y - b)} H${f(x + b)} V${f(y - b + 5)} M${f(x + b)} ${f(y + b - 5)} V${f(y + b)} H${f(x + b - 5)} M${f(x - b + 5)} ${f(y + b)} H${f(x - b)} V${f(y + b - 5)}"/>
+      <circle cx="${f(x)}" cy="${f(y)}" r="3" fill="${close ? "var(--red)" : "var(--holo)"}"/>
+      <text x="${f(x + (x < 0 ? -22 : 22))}" y="${f(y + 5)}" text-anchor="${x < 0 ? "end" : "start"}" style="fill:${close ? "var(--red)" : "var(--ink)"}">${esc(e.name)}  T-${e.days}d</text></g>`;
+  });
+
+  // now: a needle from the reactor to the day ring
+  const [nx, ny] = polar(R_DAY + 10, dayAngle(nm)), [nx0, ny0] = polar(R_DAY - 22, dayAngle(nm));
+  s += `<g data-tip="Now: ${new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}"><line class="needle" x1="${f(nx0)}" y1="${f(ny0)}" x2="${f(nx)}" y2="${f(ny)}"/><circle class="now-dot" cx="${f(nx)}" cy="${f(ny)}" r="5"/></g>`;
+
+  const svg = $("hud");
+  $("scopeLayer").innerHTML = s;
+  if (!booted) { svg.classList.add("boot"); booted = true; setTimeout(() => svg.classList.remove("boot"), 1800); }
+}
+
+document.addEventListener("mousemove", e => {
+  const g = e.target.closest && e.target.closest("[data-tip]"), tip = $("tip");
+  if (!g) { tip.style.opacity = 0; return; }
+  tip.textContent = g.dataset.tip; tip.style.opacity = 1;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+/* ── panels ── */
+function statRow(k, pct, txt, warnAt, badAt, invert) {
+  if (pct == null) return "";
+  const lvl = invert ? (pct <= badAt ? "bad" : pct <= warnAt ? "warn" : "") : (pct >= badAt ? "bad" : pct >= warnAt ? "warn" : "");
+  return `<div class="stat"><span class="k">${k}</span><div class="bar ${lvl}"><i style="width:${Math.max(2, Math.min(100, pct))}%"></i></div><span class="v">${txt}</span></div>`;
+}
+function render() {
+  const a = S.apollo, c = S.college, nm = nowMins(), sy = S.system || {};
+  $("greeting").textContent = S.greeting.replace(/[.?]$/, "");
+  const st = a.paused ? "paused" : a.state;
+  $("dot").className = "dot " + st;
+  $("status").textContent = a.paused ? "Paused, not listening" : (a.detail || a.state);
+  $("uptime").textContent = `UP ${Math.floor(a.uptime_min / 60)}H ${String(a.uptime_min % 60).padStart(2, "0")}M`;
+  $("sys").innerHTML = statRow("CPU", sy.cpu, (sy.cpu ?? "–") + "%", 60, 85)
+    + statRow("MEMORY", sy.memory, (sy.memory ?? "–") + "%", 75, 90)
+    + statRow(sy.charging ? "POWER ⚡" : "POWER", sy.battery, (sy.battery ?? "–") + "%", 30, 15, true)
+    + `<div class="stat"><span class="k">BRAIN</span><span class="muted" style="grid-column: span 2; text-align:right">${esc(a.model)}</span></div>`;
+  drawScope();
+
+  const cur = c.classes.find(k => mins(k.start) <= nm && nm < mins(k.end || k.start));
+  const nxt = c.classes.find(k => mins(k.start) > nm);
+  let big = "", where = "";
+  if (!c.timetable.length) { big = "No classes loaded"; where = "Press Edit below, or say “add class DSA Lab Monday 2 to 3:40”"; }
+  else if (cur) { big = `${cur.course} is on now`; where = `Until ${fmt12(cur.end)}${cur.venue ? " · " + cur.venue : ""}`; }
+  else if (nxt) { const d = Math.round(mins(nxt.start) - nm); big = `${nxt.course} ${d < 60 ? "in " + d + " min" : "at " + fmt12(nxt.start)}`; where = nxt.venue || ""; }
+  else if (c.classes.length) big = "Classes are done for today";
+  else big = "No classes today";
+  $("next-big").textContent = big; $("next-where").textContent = where;
+
+  const open = c.assignments.filter(t => !t.done && (t.hours_left == null || t.hours_left < 168));
+  $("due-count").textContent = open.length ? `${open.length} open` : "";
+  $("tasks").innerHTML = c.assignments.length ? c.assignments.slice(0, 7).map(t => `
+    <li style="${t.done ? "opacity:.45" : ""}"><input type="checkbox" ${t.done ? "checked" : ""} data-task="${t.id}" aria-label="Done: ${esc(t.title)}">
+      <div class="grow"><div style="${t.done ? "text-decoration:line-through" : ""}">${esc(t.title)}</div>
+      <div class="muted ${t.overdue ? "red" : (!t.done && t.hours_left != null && t.hours_left < 24 ? "amber" : "")}">${esc(t.course)}${t.course ? " · " : ""}${t.done ? "done" : rel(t.hours_left)}</div></div></li>`).join("")
+    : `<li class="empty">No deadlines. Add them under Edit.</li>`;
+  $("exams").innerHTML = c.exams.length ? c.exams.map(e => `<li><div class="grow">${esc(e.name)}<div class="muted">${new Date(e.date + "T00:00").toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short"})}</div></div>
+      <div style="font:700 24px/1 var(--hud);letter-spacing:.04em" class="${e.days <= 3 ? "red" : ""}">${e.days === 0 ? "TODAY" : "T-" + e.days + "d"}</div></li>`).join("")
+    : `<li class="empty">No exams added yet.</li>`;
+
+  const m = S.mail;
+  $("mail-meta").textContent = m.busy ? "Scanning…" : (m.error || ago(m.checked));
+  $("mail").innerHTML = m.items.length ? m.items.map(x => `<li><div class="grow"><details><summary><span class="who">${esc(x.who)}</span>${x.urgent ? '<span class="tag">Urgent</span>' : ""}<div>${esc(x.subject)}</div></summary>${x.snippet ? `<p class="muted" style="margin:6px 0 0">${esc(x.snippet)}</p>` : ""}</details></div></li>`).join("")
+    : `<li class="empty">${m.checked ? "No important unread email." : "Press Scan to check your inbox."}</li>`;
+
+  $("att-min").textContent = `min ${c.min_attendance}%`;
+  $("att").innerHTML = c.attendance.length ? c.attendance.map(r => {
+    const pct = r.pct ?? 0, R = 32, C = 2 * Math.PI * R, minA = c.min_attendance / 100;
+    const col = r.safe ? "var(--holo)" : "var(--red)";
+    const [mx1, my1] = [42 + (R - 7) * Math.sin(minA * 2 * Math.PI), 42 - (R - 7) * Math.cos(minA * 2 * Math.PI)];
+    const [mx2, my2] = [42 + (R + 7) * Math.sin(minA * 2 * Math.PI), 42 - (R + 7) * Math.cos(minA * 2 * Math.PI)];
+    let ticks = "";
+    for (let i = 0; i < 40; i++) { const an = i / 40 * 2 * Math.PI; ticks += `<line x1="${(42 + 40 * Math.sin(an)).toFixed(1)}" y1="${(42 - 40 * Math.cos(an)).toFixed(1)}" x2="${(42 + 42 * Math.sin(an)).toFixed(1)}" y2="${(42 - 42 * Math.cos(an)).toFixed(1)}" stroke="rgba(255,216,98,.3)"/>`; }
+    return `<div class="gauge"><svg viewBox="0 0 84 84" role="img" aria-label="${esc(r.course)} ${Math.round(pct)}%">${ticks}
+        <circle cx="42" cy="42" r="${R}" fill="none" stroke="rgba(255,216,98,.1)" stroke-width="5"/>
+        <circle cx="42" cy="42" r="${R}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${(pct / 100 * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)" style="filter:drop-shadow(0 0 4px ${col})"/>
+        <line x1="${mx1.toFixed(1)}" y1="${my1.toFixed(1)}" x2="${mx2.toFixed(1)}" y2="${my2.toFixed(1)}" stroke="var(--amber)" stroke-width="2"/>
+        <text x="42" y="48" text-anchor="middle" fill="${r.safe ? "#fff" : "var(--red)"}" style="font:700 18px var(--hud)">${r.pct == null ? "–" : Math.round(pct) + "%"}</text></svg>
+      <div class="nm">${esc(r.course)}</div><div class="note ${r.safe ? "" : "red"}">${esc(r.note)}</div>
+      ${r.vtop_only ? "" : `<div class="pm"><button class="btn" data-bump="${r.id}:1" title="Attended a class">Present</button><button class="btn" data-bump="${r.id}:0" title="Missed a class">Absent</button></div>`}</div>`;
+  }).join("") : `<p class="empty">Add courses under Edit to track the ${c.min_attendance}% rule.</p>`;
+
+  $("t-listen").checked = !a.paused; $("t-voice").checked = !a.muted; $("t-lock").checked = a.voice_lock; $("t-phone").checked = a.phone_alerts;
+  $("phone-topic").textContent = a.phone_alerts && a.ntfy_topic ? `ntfy topic for your iPhone: ${a.ntfy_topic}` : "";
+  const sel = $("voice-select");
+  if (document.activeElement !== sel) {
+    sel.innerHTML = [`<option value="mac" ${a.voice_engine === "mac" ? "selected" : ""}>Mac voice</option>`]
+      .concat(Object.entries(a.voices || {}).map(([n, id]) => `<option value="${esc(id)}" ${a.voice_engine !== "mac" && a.kokoro_voice === id ? "selected" : ""}>${n[0].toUpperCase() + n.slice(1)}${a.kokoro_ok ? "" : " (not loaded)"}</option>`)).join("");
+  }
+  $("away").textContent = S.away.away_now ? "You're away. APOLLO is keeping watch." : (S.away.report || "Nothing to report yet today.");
+  $("away").className = S.away.report || S.away.away_now ? "" : "empty";
+  $("sites").innerHTML = S.sites.length ? S.sites.map(x => `<li><div class="grow">${esc(x.name)}${x.keyword ? ` <span class="muted">for “${esc(x.keyword)}”</span>` : ""}<div class="muted">${ago(x.checked)}</div></div></li>`).join("") : `<li class="empty">No websites. Say “watch internshala dot com”.</li>`;
+  $("convo").innerHTML = S.recent.length ? S.recent.slice().reverse().map(r => `<li><div class="said">${esc(r.t)} You: ${esc(r.user)}</div>${esc(r.apollo)}</li>`).join("") : `<li class="empty">Nothing yet today.</li>`;
+
+  const days = ["Mon","Tue","Wed","Thu","Fri","Sat"];
+  $("week").innerHTML = days.map(d => `<div><h4>${d.toUpperCase()}</h4>${c.timetable.filter(t => t.day === d).sort((p, q) => mins(p.start) - mins(q.start)).map(t => `<div class="slot"><div class="grow">${fmt12(t.start)} ${esc(t.course)}<div class="muted">${esc(t.venue)}</div></div><button class="x" data-del="timetable:${t.id}" aria-label="Delete">×</button></div>`).join("") || '<div class="empty" style="font-size:12px">Free</div>'}</div>`).join("");
+  $("task-rows").innerHTML = c.assignments.map(t => `<div class="row"><span class="grow">${esc(t.title)} <span class="muted">${esc(t.course)} · ${t.done ? "done" : rel(t.hours_left)}</span></span><button class="x" data-del="assignments:${t.id}" aria-label="Delete">×</button></div>`).join("");
+  $("exam-rows").innerHTML = c.exams.map(e => `<div class="row"><span class="grow">${esc(e.name)} <span class="muted">${esc(e.date)}</span></span><button class="x" data-del="exams:${e.id}" aria-label="Delete">×</button></div>`).join("");
+  $("att-rows").innerHTML = c.attendance.map(r => `<div class="row"><span class="grow">${esc(r.course)} <span class="muted">${r.attended}/${r.total}</span></span><button class="x" data-del="attendance:${r.id}" aria-label="Delete">×</button></div>`).join("");
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    S = await r.json(); if (S.error) throw new Error(S.error);
+    render();
+  } catch (e) {
+    $("dot").className = "dot offline";
+    $("status").textContent = "APOLLO isn't running. Start it, then refresh this page.";
+  }
+}
+function tick() {
+  const n = new Date();
+  const t = n.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}).split(" ");
+  $("time").innerHTML = `${esc(t[0])}<small>${esc(t[1] || "")}</small>`;
+  $("date").textContent = n.toLocaleDateString(undefined, {weekday: "long", day: "numeric", month: "long"}).toUpperCase();
+}
+
+/* ── events ── */
+document.addEventListener("click", e => {
+  const del = e.target.closest("[data-del]"); if (del) { const [s, id] = del.dataset.del.split(":"); college(s, "delete", null, id); }
+  const b = e.target.closest("[data-bump]"); if (b) { const [id, p] = b.dataset.bump.split(":"); college("attendance", "bump", {present: p === "1"}, id); }
+});
+document.addEventListener("change", e => { if (e.target.dataset.task) college("assignments", "update", {done: e.target.checked}, e.target.dataset.task); });
+for (const [fm, sec] of [["tt-form", "timetable"], ["task-form", "assignments"], ["exam-form", "exams"], ["att-form", "attendance"]]) {
+  $(fm).addEventListener("submit", async e => { e.preventDefault(); await college(sec, "add", Object.fromEntries(new FormData(e.target).entries())); e.target.reset(); });
+}
+$("edit-open").onclick = () => $("editor").showModal();
+$("edit-close").onclick = () => $("editor").close();
+let quickTimer;
+$("quick").addEventListener("input", () => {
+  clearTimeout(quickTimer);
+  quickTimer = setTimeout(async () => {
+    const text = $("quick").value.trim(), box = $("quick-preview"), btn = $("quick-add");
+    if (!text) { box.innerHTML = ""; btn.disabled = true; btn.textContent = "Add classes"; return; }
+    try {
+      const d = await post("/api/classes/preview", {text});
+      box.innerHTML = d.classes.map(c => `<div class="ok">✓ ${c.day} ${fmt12(c.start)}–${fmt12(c.end)} · ${esc(c.course)}${c.venue ? " · " + esc(c.venue) : ""}</div>`).join("")
+        + d.problems.map(p => `<div class="bad">✗ “${esc(p.line)}”: ${esc(p.why)}</div>`).join("");
+      btn.disabled = !d.classes.length;
+      btn.textContent = d.classes.length ? `Add ${d.classes.length} class${d.classes.length > 1 ? "es" : ""}` : "Add classes";
+    } catch (e) { box.textContent = e.message; }
+  }, 350);
+});
+$("quick-add").onclick = async () => {
+  try {
+    const d = await post("/api/classes/add", {text: $("quick").value});
+    toast(d.added ? `Added ${d.added} class${d.added > 1 ? "es" : ""}` : "Those classes are already in your timetable");
+    $("quick").value = ""; $("quick-preview").innerHTML = ""; $("quick-add").disabled = true; $("quick-add").textContent = "Add classes";
+    load();
+  } catch (e) { toast(e.message); }
+};
+let ttFound = [];
+const DAYS_LONG = {Mon: "Mon", Tue: "Tue", Wed: "Wed", Thu: "Thu", Fri: "Fri", Sat: "Sat", Sun: "Sun"};
+async function readTimetableImage(file) {
+  if (!file || !file.type.startsWith("image/")) { toast("Choose an image file"); return; }
+  $("tt-drop-text").textContent = `Reading ${file.name}…`;
+  const data = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(file); });
+  try {
+    const d = await post("/api/timetable/image", {data, name: file.name});
+    ttFound = d.classes || [];
+    $("tt-img-preview").innerHTML = d.error ? `<div class="bad">✗ ${esc(d.error)}</div>`
+      : ttFound.length ? ttFound.map(c => `<div class="ok">✓ ${DAYS_LONG[c.day]} ${fmt12(c.start)}–${fmt12(c.end)} · ${esc(c.course)}${c.venue ? " · " + esc(c.venue) : ""} <span class="muted">(${esc(c.slot)})</span></div>`).join("")
+      : `<div class="bad">✗ No VIT class codes found. Use a screenshot of the Time Table grid itself.</div>`;
+    $("tt-img-actions").style.display = ttFound.length ? "flex" : "none";
+    $("tt-img-save").textContent = `Save ${ttFound.length} classes`;
+    $("tt-replace").checked = !(S && S.college.timetable.length);
+  } catch (e) { $("tt-img-preview").innerHTML = `<div class="bad">✗ ${esc(e.message)}</div>`; }
+  $("tt-drop-text").textContent = "Drop another screenshot, or click to choose one";
+}
+$("tt-file").onchange = e => readTimetableImage(e.target.files[0]);
+const drop = $("tt-drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); readTimetableImage(e.dataTransfer.files[0]); });
+$("tt-img-save").onclick = async () => {
+  try {
+    const d = await post("/api/timetable/save", {classes: ttFound, replace: $("tt-replace").checked});
+    toast(d.added ? `Saved ${d.added} classes` : "Those classes were already saved");
+    ttFound = []; $("tt-img-preview").innerHTML = ""; $("tt-img-actions").style.display = "none"; load();
+  } catch (e) { toast(e.message); }
+};
+$("vtop-sync").onclick = async () => {
+  toast("Reading VTOP…");
+  try { const d = await post("/api/vtop/sync", {}); toast(d.message.length > 90 ? "Done" : d.message); $("reply").style.display = "block"; $("reply").textContent = d.message; load(); }
+  catch (e) { toast(e.message); }
+};
+$("vtop-import").onclick = async () => {
+  const text = $("vtop-text").value.trim(); if (!text) return;
+  try { const d = await post("/api/vtop/import", {text}); $("vtop-result").textContent = d.message; $("vtop-text").value = ""; load(); }
+  catch (e) { $("vtop-result").textContent = e.message; }
+};
+$("tt-clear").onclick = async () => {
+  if (!confirm("Remove every class from your timetable?")) return;
+  try { await post("/api/classes/clear", {}); toast("Timetable cleared"); load(); } catch (e) { toast(e.message); }
+};
+async function act(name) { try { const d = await post("/api/action", {name}); toast(d.message); setTimeout(load, 800); } catch (e) { toast(e.message); } }
+async function setting(key, value, msg) { try { await post("/api/setting", {key, value}); toast(msg); load(); } catch (e) { toast(e.message); } }
+$("mail-check").onclick = () => act("check_mail");
+$("sites-check").onclick = () => act("check_sites");
+$("phone-test").onclick = () => act("test_phone");
+$("t-listen").onchange = e => act(e.target.checked ? "resume" : "pause");
+$("t-voice").onchange = e => setting("muted", !e.target.checked, e.target.checked ? "Replies are spoken" : "Replies are silent");
+$("t-lock").onchange = e => setting("voice_lock", e.target.checked, e.target.checked ? "Voice lock on" : "Voice lock off");
+$("t-phone").onchange = e => setting("phone_alerts", e.target.checked, e.target.checked ? "Phone alerts on" : "Phone alerts off");
+$("voice-select").onchange = async e => {
+  const v = e.target.value;
+  if (v === "mac") return setting("voice_engine", "mac", "Using the Mac voice");
+  await post("/api/setting", {key: "voice_engine", value: "kokoro"});
+  setting("kokoro_voice", v, S && S.apollo.kokoro_ok ? "Voice changed" : "Saved. It applies once the natural voice is loaded.");
+};
+$("ask-form").addEventListener("submit", async e => {
+  e.preventDefault(); const text = $("ask-input").value.trim(); if (!text) return;
+  const box = $("reply"); box.style.display = "block"; box.textContent = "Working on it…";
+  try { const d = await post("/api/ask", {text}); box.textContent = d.reply; $("ask-input").value = ""; load(); }
+  catch (err) { box.textContent = "That didn't go through: " + err.message; }
+});
+addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("ask-input").focus(); } });
+
+
+/* ── the voice core: stacked lines that move with APOLLO's voice ── */
+const CORE = {R: 146, rows: 37, gap: 7.6, h: 3.2, state: "idle", level: 0, lvl: 0, widths: [], spin: 0, last: performance.now(), seed: Math.random() * 100};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function buildCore() {
+  let g = `<defs><clipPath id="coreClip"><circle r="${CORE.R - 4}"/></clipPath>
+    <radialGradient id="coreBg"><stop offset="0" stop-color="#FFD862" stop-opacity=".10"/><stop offset=".85" stop-color="#FFD862" stop-opacity=".03"/><stop offset="1" stop-color="#FFD862" stop-opacity="0"/></radialGradient></defs>
+    <circle r="${CORE.R + 6}" fill="url(#coreBg)"/>
+    <circle class="ring strong" r="${CORE.R + 8}"/><circle class="ring" r="${CORE.R}"/>
+    <g id="coreTicks">`;
+  for (let i = 0; i < 90; i++) {
+    const a = i * 4, [x1, y1] = polar(CORE.R + 8, a), [x2, y2] = polar(CORE.R + (i % 15 ? 13 : 20), a);
+    g += `<line class="tk ${i % 15 ? "" : "major"}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  }
+  g += `</g><g clip-path="url(#coreClip)">`;
+  for (let i = 0; i < CORE.rows; i++) {
+    const y = (i - (CORE.rows - 1) / 2) * CORE.gap;
+    g += `<rect class="vline" x="0" y="${f(y - CORE.h / 2)}" width="0" height="${CORE.h}" rx="${CORE.h / 2}"/>`;
+    CORE.widths.push(0);
+  }
+  g += `</g>`;
+  for (let i = 0; i < 3; i++) g += `<circle class="core-dot" r="${i ? 2.5 : 4}"/>`;
+  g += `<text class="core-state" y="${CORE.R + 44}" text-anchor="middle">APOLLO</text>`;
+  $("coreLayer").innerHTML = g;
+  CORE.lines = [...document.querySelectorAll("#coreLayer .vline")];
+  CORE.dots = [...document.querySelectorAll("#coreLayer .core-dot")];
+}
+const STATE_WORD = {idle: "APOLLO", listening: "LISTENING", speaking: "SPEAKING", thinking: "THINKING", paused: "PAUSED", offline: "OFFLINE", starting: "STARTING"};
+function coreFrame(now) {
+  const dt = Math.min(.1, (now - CORE.last) / 1000), t = now / 1000 + CORE.seed; CORE.last = now;
+  const st = CORE.state, n = CORE.rows;
+  // microphone level: jump up fast, fall back slowly
+  CORE.lvl += (CORE.level - CORE.lvl) * (CORE.level > CORE.lvl ? .5 : .08);
+  // a speech-like envelope: syllables (fast) riding on phrases (slow)
+  const syll = Math.abs(Math.sin(t * 6.3)) * .6 + Math.abs(Math.sin(t * 9.7 + 1.3)) * .4;
+  const phrase = .55 + .45 * Math.sin(t * 1.7) * Math.sin(t * .63 + 2);
+  const scan = Math.sin(t * 1.8) * (n / 2 - 1);                     // thinking: a band sweeping up and down
+  for (let i = 0; i < n; i++) {
+    const u = (i - (n - 1) / 2) / ((n - 1) / 2);                      // -1 (top) … 1 (bottom)
+    const shape = Math.pow(Math.cos(u * Math.PI / 2), .45);           // fuller in the middle
+    let a;
+    if (st === "speaking") a = shape * (.34 + .66 * syll * phrase * (.65 + .35 * Math.sin(t * 13 + i * .9)));
+    else if (st === "listening") a = shape * (.16 + .84 * CORE.lvl * (.7 + .3 * Math.sin(t * 11 + i * 1.3)));
+    else if (st === "thinking") a = shape * (.3 + .05 * Math.sin(t * 3 + i)) + .45 * Math.exp(-Math.pow((i - (n - 1) / 2 - scan) / 2.2, 2));
+    else if (st === "paused" || st === "offline") a = .06;
+    else a = shape * (.3 + .07 * Math.sin(t * .9 + i * .45));         // idle: slow breathing
+    const y = Math.abs(u) * (CORE.R - 6), chord = Math.sqrt(Math.max(0, (CORE.R - 4) ** 2 - y * y));
+    const target = Math.min(chord * 2, Math.max(4, a * chord * 2));
+    CORE.widths[i] += (target - CORE.widths[i]) * Math.min(1, dt * 14);
+    const w = CORE.widths[i], el = CORE.lines[i];
+    el.setAttribute("x", f(-w / 2)); el.setAttribute("width", f(w));
+    const hot = (st === "thinking" && Math.abs(i - (n - 1) / 2 - scan) < 1.6) || (st === "speaking" && Math.abs(u) < .08);
+    el.setAttribute("class", "vline" + (hot ? " hot" : "") + (st === "paused" || st === "offline" ? " off" : ""));
+    el.style.opacity = (.35 + .65 * Math.min(1, w / (chord * 2 + 1))).toFixed(2);
+  }
+  // ticks and the three satellites spin faster when APOLLO is busy
+  const speed = {thinking: 90, speaking: 35, listening: 22}[st] ?? 5;
+  CORE.spin = (CORE.spin + speed * dt) % 360;
+  document.getElementById("coreTicks").setAttribute("transform", `rotate(${f(CORE.spin)})`);
+  CORE.dots.forEach((d, k) => {
+    const [x, y] = polar(CORE.R + 28, -CORE.spin * (k ? 1.6 : 1) + k * 120);
+    d.setAttribute("cx", f(x)); d.setAttribute("cy", f(y));
+  });
+  if (!reduceMotion) requestAnimationFrame(coreFrame);
+}
+let pulseBusy = false;
+async function pollPulse() {
+  if (pulseBusy) return; pulseBusy = true;
+  try {
+    const p = await (await fetch("/api/pulse", {cache: "no-store"})).json();
+    if (p.state !== CORE.state) {
+      CORE.state = p.state;
+      document.querySelector("#coreLayer .core-state").textContent = STATE_WORD[p.state] || "APOLLO";
+      $("coreLayer").setAttribute("class", "core-" + p.state);
+      if (reduceMotion) requestAnimationFrame(coreFrame);
+    }
+    CORE.level = p.level || 0;
+  } catch (e) { CORE.state = "offline"; }
+  pulseBusy = false;
+}
+buildCore(); requestAnimationFrame(coreFrame);
+setInterval(pollPulse, 125);
+
+tick(); load();
+setInterval(tick, 1000);
+setInterval(load, 4000);
+</script>
+</body>
+</html>
